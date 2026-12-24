@@ -17,29 +17,22 @@ import { motion } from 'motion/react';
 import { cn } from '../lib/utils';
 import { useState } from 'react';
 import { generateAffiliateContent } from '../services/aiService';
-import { addTransaction } from '../services/walletService';
-import { useAuth } from '../hooks/useAuth';
 import { toast } from 'sonner';
 
-const RECOMMENDED_OFFERS = [
-  { id: 'o1', name: 'Suplementy Diety KETO', network: 'MyLead', commission: '45 PLN / CPS', conversion: '8.4%', trend: '+12%' },
-  { id: 'o2', name: 'Kurs AI Automatyzacji', network: 'WebPartners', commission: '25% / CPS', conversion: '12.1%', trend: '+45%' },
-  { id: 'o5', name: 'Google Content Monetization', network: 'Google', commission: 'CPC Revenue', conversion: 'High CTR', trend: '+22%' },
-  { id: 'o6', name: 'Microsoft Ads Search Hub', network: 'Microsoft', commission: 'High CPC', conversion: 'Expert', trend: '+15%' },
-  { id: 'o3', name: 'Gadżety Tech AliExpress', network: 'Awin', commission: '8-12% / CPS', conversion: '5.2%', trend: '+5%' },
-  { id: 'o4', name: 'E-book: Dochód Pasywny', network: 'Internal', commission: '15 PLN / CPL', conversion: '15.8%', trend: '+18%' }
-];
+const RECOMMENDED_OFFERS: {id:string;name:string;network:string;commission:string;conversion:string;trend:string}[] = [];
 
 import { ViewProps } from '../types/view';
 
 export function AffiliateBot({ onNavigate, cart }: ViewProps) {
-  const { user } = useAuth();
+
   const [activeStrategy, setActiveStrategy] = useState('aggressive');
-  const [isBotRunning, setIsBotRunning] = useState(true);
+  const [isBotRunning, setIsBotRunning] = useState(false);
+  const [affiliateUrl, setAffiliateUrl] = useState('');
   const [generationOutput, setGenerationOutput] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
 
   const generateContent = async () => {
+    try { if (new URL(affiliateUrl).protocol !== 'https:') throw new Error(); } catch { toast.error('Podaj prawdziwy link HTTPS z panelu partnera.'); return; }
     setIsGenerating(true);
     setGenerationOutput('');
     
@@ -48,7 +41,7 @@ export function AffiliateBot({ onNavigate, cart }: ViewProps) {
       
       if (!data) throw new Error("Błąd generowania treści");
 
-      const fullText = `${data.title}\n\n${data.body}\n\n👉 ${data.call_to_action}: https://nowe.link/aff-special-ai\n\n${data.hashtags.join(' ')}`;
+      const fullText = `${data.title}\n\n${data.body}\n\n👉 ${data.call_to_action}: ${affiliateUrl}\nMateriał reklamowy – link afiliacyjny.\n\n${data.hashtags.join(' ')}`;
       
       let i = 0;
       const interval = setInterval(() => {
@@ -57,11 +50,6 @@ export function AffiliateBot({ onNavigate, cart }: ViewProps) {
         if (i === fullText.length) {
           clearInterval(interval);
           setIsGenerating(false);
-          
-          if (user) {
-            addTransaction(user.uid, 0.01, "AI Campaign Content Generation");
-            toast.success("Otrzymano 0.01 PLN za pracę AI Agenta!");
-          }
         }
       }, 10);
     } catch (error) {
@@ -71,17 +59,8 @@ export function AffiliateBot({ onNavigate, cart }: ViewProps) {
   };
 
   const handlePublish = async () => {
-    if (!generationOutput) {
-      toast.error("Najpierw wygeneruj kampanię.");
-      return;
-    }
-    
-    if (user) {
-      const success = await addTransaction(user.uid, 0.50, "Affiliate Link Activation Bonus");
-      if (success) {
-        toast.success("Kampania opublikowana! Otrzymano bonus aktywacyjny 0.50 PLN.");
-      }
-    }
+    if (!generationOutput || isGenerating) return;
+    try { await navigator.clipboard.writeText(generationOutput); toast.success('Skopiowano szkic. Nic nie opublikowano.'); } catch { toast.error('Nie udało się skopiować szkicu.'); }
   };
 
   return (
@@ -110,14 +89,14 @@ export function AffiliateBot({ onNavigate, cart }: ViewProps) {
           <div className="bg-white/10 backdrop-blur-3xl p-8 rounded-[40px] border border-white/20 text-center shadow-2xl">
              <div className="flex flex-col items-center gap-4 mb-8">
                 <div className={cn("h-3 w-3 rounded-full animate-pulse", isBotRunning ? "bg-emerald-400 shadow-[0_0_15px_rgba(52,211,153,0.5)]" : "bg-red-400")} />
-                <span className="text-[10px] font-black uppercase tracking-widest text-indigo-200">Stan Agenta: {isBotRunning ? 'Praca 24/7' : 'Zatrzymany'}</span>
+                <span className="text-[10px] font-black uppercase tracking-widest text-indigo-200">Stan Agenta: {isBotRunning ? 'Tryb ręczny' : 'Zatrzymany'}</span>
              </div>
              <div className="flex flex-col gap-4">
                 <button 
                   onClick={() => setIsBotRunning(!isBotRunning)}
                   className={cn("px-12 py-5 rounded-[24px] font-black text-xs uppercase tracking-widest transition-all shadow-xl", isBotRunning ? "bg-white text-indigo-900" : "bg-indigo-600 text-white hover:bg-indigo-500")}
                 >
-                  {isBotRunning ? 'Wstrzymaj Bota' : 'Uruchom Bota'}
+                  {isBotRunning ? 'Wstrzymaj Bota' : 'Włącz tryb ręczny'}
                 </button>
              </div>
           </div>
@@ -148,6 +127,7 @@ export function AffiliateBot({ onNavigate, cart }: ViewProps) {
              </div>
 
              <div className="space-y-6">
+<input type="url" value={affiliateUrl} onChange={e => setAffiliateUrl(e.target.value)} placeholder="Indywidualny link afiliacyjny HTTPS" className="w-full border rounded-xl p-3" />
                 <div className="bg-slate-50 p-6 rounded-[32px] border border-slate-100 min-h-[120px] relative">
                    <p className="text-sm font-medium text-slate-600 italic whitespace-pre-wrap leading-relaxed">
                      {generationOutput || 'Kliknij generuj, aby bot przygotował treść kampanii...'}
@@ -166,7 +146,7 @@ export function AffiliateBot({ onNavigate, cart }: ViewProps) {
                     onClick={handlePublish}
                     className="px-8 py-5 bg-slate-900 text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-800 transition-all flex items-center justify-center gap-2"
                    >
-                     <Share2 size={16} /> Publikuj Social Media
+                     <Share2 size={16} /> Kopiuj szkic
                    </button>
                 </div>
              </div>
@@ -174,7 +154,7 @@ export function AffiliateBot({ onNavigate, cart }: ViewProps) {
 
           <section className="bg-white rounded-[40px] border border-slate-100 p-10 shadow-sm">
              <h2 className="text-2xl font-black text-slate-900 mb-8 italic flex items-center gap-3 underline decoration-indigo-600/20 underline-offset-8">
-               <TrendingUp className="text-indigo-600" size={28} /> Rekomendacje Niszowe
+               <TrendingUp className="text-indigo-600" size={28} /> Kampanie – brak zweryfikowanych ofert
              </h2>
              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {RECOMMENDED_OFFERS.map(offer => (
