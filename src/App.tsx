@@ -245,8 +245,8 @@ function MainApp() {
   const filteredListings = useMemo(() => {
     let result = listings.filter(l => {
       const matchesSearch = !searchQuery || 
-        l.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        l.category.toLowerCase().includes(searchQuery.toLowerCase());
+        String(l.title ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+        String(l.category ?? '').toLowerCase().includes(searchQuery.toLowerCase());
       
       const matchesCategory = !filters.category || l.category === filters.category;
       const matchesSubcategory = !filters.subcategory || l.subcategory === filters.subcategory;
@@ -366,7 +366,7 @@ function MainApp() {
                     <NavItem icon={<CreditCard size={16} />} label="Mój Portfel" onClick={() => setCurrentView('wallet')} />
                     <NavItem icon={<Handshake size={16} />} label="Dołącz do nas / Współpraca" onClick={() => setCurrentView('collaboration')} premium />
                     <NavItem icon={<Handshake size={16} />} label="Zamienię / Oddam" onClick={() => {
-                      setFilters({ category: 'community', subcategory: '' });
+                      setFilters(prev => ({ ...prev, category: 'community', subcategory: '' }));
                       setCurrentView('home');
                     }} />
                     <NavItem icon={<ShieldCheck size={16} />} label="Bezpieczeństwo" />
@@ -580,7 +580,7 @@ function MainApp() {
             <motion.div key="business" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}>
               <BusinessHub 
                 onCategorySelect={(cat, sub) => {
-                  setFilters({ category: cat, subcategory: sub });
+                  setFilters(prev => ({ ...prev, category: cat, subcategory: sub }));
                   setCurrentView('home');
                 }} 
                 onViewChange={(view) => setCurrentView(view)}
@@ -748,6 +748,7 @@ function MainApp() {
         </AnimatePresence>
       </main>
 
+      <section className="mx-auto max-w-7xl px-4 py-8 text-center"><h2 className="text-2xl font-bold">Wspieraj Nowe Imperium</h2><p className="my-3">Dobrowolne wsparcie rozwoju platformy przez Buycoffee.to.</p><a className="inline-block rounded-xl bg-slate-900 px-6 py-3 text-white" href="https://buycoffee.to/nowe-imperium" target="_blank" rel="noopener noreferrer">Postaw kawę</a></section>
       <BenefitsSection />
 
       <footer className="border-t border-prestige-200 bg-white py-24 mt-24">
