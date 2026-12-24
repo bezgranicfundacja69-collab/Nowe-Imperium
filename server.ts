@@ -83,6 +83,30 @@ async function startServer() {
     }
   });
 
+  // Fixed-price advertising checkout; test mode only until production approval.
+  app.post("/api/advertising-checkout", async (req, res) => {
+    const packages = { basic: 2000, standard: 4900, premium: 9900 } as const;
+    const plan = req.body?.plan;
+    if (typeof plan !== 'string' || !Object.prototype.hasOwnProperty.call(packages, plan)) {
+      return res.status(400).json({ error: 'Nieprawidłowy pakiet' });
+    }
+    const key = process.env.STRIPE_SECRET_KEY;
+    const origin = process.env.APP_PUBLIC_URL;
+    if (!key?.startsWith('sk_test_') || !origin) return res.status(503).json({ error: 'Płatności testowe wymagają konfiguracji Stripe i APP_PUBLIC_URL.' });
+    try {
+      const base = new URL(origin);
+      if (base.protocol !== 'https:' && !(base.protocol === 'http:' && base.hostname === 'localhost')) throw new Error('Invalid origin');
+      const session = await getStripe().checkout.sessions.create({
+        mode: 'payment',
+        line_items: [{ price_data: { currency: 'pln', unit_amount: packages[plan as keyof typeof packages], product_data: { name: 'Pakiet reklamowy Nowe Imperium – ' + plan } }, quantity: 1 }],
+        metadata: { type: 'advertising', plan },
+        success_url: new URL('/?advertising=returned', base).href,
+        cancel_url: new URL('/?advertising=canceled', base).href,
+      });
+      return res.json({ url: session.url });
+    } catch { return res.status(500).json({ error: 'Nie udało się rozpocząć płatności.' }); }
+  });
+
   // API Routes
   app.post("/api/create-checkout-session", async (req, res) => {
     try {
