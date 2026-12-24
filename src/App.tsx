@@ -1,3 +1,4 @@
+import { AutoReklama } from './components/AutoReklama';
 import { CategoryBar } from './components/CategoryBar';
 import { Navbar } from './components/Navbar';
 import { ListingCard } from './components/ListingCard';
@@ -749,6 +750,7 @@ function MainApp() {
       </main>
 
       <section className="mx-auto max-w-7xl px-4 py-8 text-center"><h2 className="text-2xl font-bold">Wspieraj Nowe Imperium</h2><p className="my-3">Dobrowolne wsparcie rozwoju platformy przez Buycoffee.to.</p><a className="inline-block rounded-xl bg-slate-900 px-6 py-3 text-white" href="https://buycoffee.to/nowe-imperium" target="_blank" rel="noopener noreferrer">Postaw kawę</a></section>
+      <AutoReklama />
       <BenefitsSection />
 
       <footer className="border-t border-prestige-200 bg-white py-24 mt-24">
