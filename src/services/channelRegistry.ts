@@ -1,0 +1,30 @@
+export type Channel={id:string;name:string;group:'communication'|'social'|'revenue'|'marketplace'|'supplier';requires:string;enabled:false;approvalRequired:true};
+const rows:[string,string,Channel['group'],string][]=[
+['email','E-mail','communication','Autoryzowane konto i zgody odbiorców'],
+['messenger','Messenger','communication','Meta API i uprawnienia'],
+['whatsapp','WhatsApp','communication','WhatsApp Business API; możliwe opłaty'],
+['telegram','Telegram','communication','Bot token i zgoda odbiorcy'],
+['sms','SMS','communication','Operator SMS; możliwe opłaty'],
+['facebook','Facebook','social','Meta API i uprawnienia strony'],
+['instagram','Instagram','social','Konto profesjonalne i Meta API'],
+['youtube','YouTube','social','OAuth i limity API'],
+['tiktok','TikTok','social','Zatwierdzony dostęp Content Posting API'],
+['stars','Facebook Stars','revenue','Kwalifikacja i konfiguracja Meta'],
+['partnerads','Reklamy partnerskie Meta','revenue','Zgoda partnera i uprawnienia Meta'],
+['buycoffee','Buycoffee','revenue','https://buycoffee.to/nowe-imperium'],
+['mylead','MyLead','revenue','Indywidualne linki partnerskie'],
+['webepartners','webePartners','revenue','Indywidualne linki partnerskie'],
+['awin','Awin','revenue','Akceptacja programu i linki'],
+['admitad','Admitad','revenue','Akceptacja programu i linki'],
+['allegro','Allegro','marketplace','OAuth, API i opłaty sprzedażowe'],
+['olx','OLX','marketplace','Dostęp partnerski API i limity'],
+['ebay','eBay','marketplace','OAuth i warunki sprzedaży'],
+['amazon','Amazon','marketplace','SP-API i konto sprzedawcy'],
+['etsy','Etsy','marketplace','API i opłaty sprzedażowe'],
+['sellteo','Sellteo','supplier','Autoryzowany feed'],
+['bestool','Bestool','supplier','Autoryzowany feed'],
+['ivon','IVON','supplier','Autoryzowany feed'],
+['dropcom','Dropcom','supplier','Autoryzowany feed'],
+['homescreen','Home Screen','supplier','Autoryzowany feed']];
+export const channels:Channel[]=rows.map(([id,name,group,requires])=>({id,name,group,requires,enabled:false,approvalRequired:true}));
+export function canDispatch(){return false;} // No external dispatch until an authorized adapter and approval flow exist.
