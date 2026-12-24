@@ -18,6 +18,8 @@ import { cn } from '../lib/utils';
 import { useState } from 'react';
 import { generateAffiliateContent } from '../services/aiService';
 import { toast } from 'sonner';
+import { useAuth } from '../hooks/useAuth';
+import { enqueue } from '../services/adQueue';
 
 const RECOMMENDED_OFFERS: {id:string;name:string;network:string;commission:string;conversion:string;trend:string}[] = [];
 
@@ -25,6 +27,7 @@ import { ViewProps } from '../types/view';
 
 export function AffiliateBot({ onNavigate, cart }: ViewProps) {
 
+  const {user}=useAuth();
   const [activeStrategy, setActiveStrategy] = useState('aggressive');
   const [isBotRunning, setIsBotRunning] = useState(false);
   const [affiliateUrl, setAffiliateUrl] = useState('');
@@ -58,6 +61,10 @@ export function AffiliateBot({ onNavigate, cart }: ViewProps) {
     }
   };
 
+  const queueDraft = () => {
+    if(!user || !generationOutput || isGenerating) return;
+    try { enqueue(user.uid,{title:'Kampania afiliacyjna',body:generationOutput,url:affiliateUrl,kind:'Afiliacja'});toast.success('Szkic dodany do AutoReklamy.'); } catch {toast.error('Nie udało się zapisać szkicu.');}
+  };
   const handlePublish = async () => {
     if (!generationOutput || isGenerating) return;
     try { await navigator.clipboard.writeText(generationOutput); toast.success('Skopiowano szkic. Nic nie opublikowano.'); } catch { toast.error('Nie udało się skopiować szkicu.'); }
@@ -148,6 +155,7 @@ export function AffiliateBot({ onNavigate, cart }: ViewProps) {
                    >
                      <Share2 size={16} /> Kopiuj szkic
                    </button>
+                   <button disabled={!user||!generationOutput||isGenerating} onClick={queueDraft}>Przekaż do AutoReklamy</button>
                 </div>
              </div>
           </section>
