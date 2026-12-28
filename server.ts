@@ -21,13 +21,18 @@ async function startServer() {
   const getStripe = () => {
     if (!stripe) {
       const key = process.env.STRIPE_SECRET_KEY;
-      if (!key) {
-        throw new Error('STRIPE_SECRET_KEY environment variable is required for payments');
+      if (!key?.startsWith('sk_test_')) {
+        throw new Error('Only Stripe test keys are permitted');
       }
       stripe = new Stripe(key);
     }
     return stripe;
   };
+
+  // Disable legacy payment and Connect endpoints until authenticated, server-priced flows exist.
+  app.use(["/api/stripe/connect", "/api/create-checkout-session", "/api/create-payment-intent"], (_req, res) => {
+    res.status(503).json({ error: "Endpoint disabled pending secure integration" });
+  });
 
   // Connect Onboarding
   app.post("/api/stripe/connect/onboard", async (req, res) => {
