@@ -14,6 +14,24 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
+  // Test webhook diagnostic only: never acknowledge an event as fulfilled.
+  app.post("/api/stripe/webhook", express.raw({ type: "application/json", limit: "256kb" }), (req, res) => {
+    const secret = process.env.STRIPE_WEBHOOK_SECRET;
+    const key = process.env.STRIPE_SECRET_KEY;
+    const signature = req.get("stripe-signature");
+    if (!secret || !key?.startsWith("sk_test_")) return res.sendStatus(503);
+    if (!signature || !Buffer.isBuffer(req.body)) return res.sendStatus(400);
+    let event: Stripe.Event;
+    try {
+      event = new Stripe(key).webhooks.constructEvent(req.body, signature, secret);
+    } catch {
+      return res.sendStatus(400);
+    }
+    if (event.livemode) return res.sendStatus(400);
+    // Retry until durable, idempotent order persistence is configured.
+    return res.status(503).json({ error: "Order persistence not configured" });
+  });
+
   app.use(express.json());
 
   // Stripe Setup
