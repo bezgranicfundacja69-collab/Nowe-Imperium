@@ -1,3 +1,4 @@
+import { AdvertisingPayments } from './components/AdvertisingPayments';
 import { AutoReklama } from './components/AutoReklama';
 import { CategoryBar } from './components/CategoryBar';
 import { Navbar } from './components/Navbar';
@@ -325,6 +326,7 @@ function MainApp() {
               exit={{ opacity: 0, y: -20 }}
               className="space-y-8"
             >
+              <AdvertisingPayments />
               <CategoryBar 
                 selectedCategory={filters.category}
                 selectedSubcategory={filters.subcategory}
