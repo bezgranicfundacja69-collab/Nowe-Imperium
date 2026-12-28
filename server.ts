@@ -28,6 +28,20 @@ async function startServer() {
       return res.sendStatus(400);
     }
     if (event.livemode) return res.sendStatus(400);
+    // Acknowledge unrelated events; keep order and billing events retryable.
+    const orderEvents = new Set([
+      "checkout.session.completed",
+      "checkout.session.async_payment_succeeded",
+      "checkout.session.async_payment_failed",
+      "invoice.paid",
+      "invoice.payment_failed",
+      "customer.subscription.created",
+      "customer.subscription.updated",
+      "customer.subscription.deleted",
+      "charge.refunded",
+      "charge.dispute.created"
+    ]);
+    if (!orderEvents.has(event.type)) return res.sendStatus(200);
     // Retry until durable, idempotent order persistence is configured.
     return res.status(503).json({ error: "Order persistence not configured" });
   });
