@@ -1,3 +1,5 @@
+import { verifyAdvertisingPayment } from './src/lib/verifyAdvertisingPayment';
+import { persistTestOrder } from './src/lib/testOrderStore';
 import express from "express";
 import { createServer as createViteServer } from "vite";
 import path from "path";
@@ -13,6 +15,20 @@ const __dirname = path.dirname(__filename);
 async function startServer() {
   const app = express();
   const PORT = 3000;
+
+  app.post('/api/stripe/advertising-webhook', express.raw({type:'application/json',limit:'256kb'}), async (req,res) => {
+    const key = process.env.STRIPE_SECRET_KEY;
+    const secret = process.env.STRIPE_ADVERTISING_WEBHOOK_SECRET;
+    if (!key?.startsWith('sk_test_') || !secret || process.env.ENABLE_TEST_ADVERTISING_WEBHOOK !== 'true') return res.sendStatus(503);
+    const signature = req.get('stripe-signature');
+    if (!signature || !Buffer.isBuffer(req.body)) return res.sendStatus(400);
+    let order;
+    try { order = verifyAdvertisingPayment(new Stripe(key), req.body, signature, secret); }
+    catch { return res.sendStatus(400); }
+    if (!order) return res.sendStatus(200);
+    try { await persistTestOrder(order); return res.sendStatus(200); }
+    catch { return res.sendStatus(503); }
+  });
 
   app.use(express.json());
 
