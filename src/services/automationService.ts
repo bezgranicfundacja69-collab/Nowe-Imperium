@@ -10,44 +10,9 @@ import {
   setDoc
 } from 'firebase/firestore';
 
-/**
- * MOCK: Automatyczny Dropshipping
- * Importuje produkty z zewnętrznych API (symulacja) i wstawia je do bazy
- */
-export async function autoImportProducts(category: string, userId: string) {
-  const listingsRef = collection(db, 'listings');
-  
-  // Symulacja importu 3 produktów
-  const products = [
-    {
-      title: `[AUTO-DROPSHIP] Nowoczesny ${category} v1`,
-      description: `Wysokiej jakości produkt z kategorii ${category}. Automatyczny import.`,
-      price: Math.floor(Math.random() * 1000) + 100,
-      category: category,
-      type: 'product',
-      sellerId: userId,
-      status: 'active',
-      image: `https://picsum.photos/seed/${Math.random()}/800/600`,
-      createdAt: serverTimestamp()
-    },
-    {
-      title: `[AUTO-DROPSHIP] ${category} Premium Edition`,
-      description: `Ekskluzywna oferta ${category}. Najlepsza jakość na rynku.`,
-      price: Math.floor(Math.random() * 2000) + 500,
-      category: category,
-      type: 'product',
-      sellerId: userId,
-      status: 'active',
-      image: `https://picsum.photos/seed/${Math.random()}/800/600`,
-      createdAt: serverTimestamp()
-    }
-  ];
-
-  for (const product of products) {
-    await addDoc(listingsRef, product);
-  }
-  
-  return true;
+/** Import musi korzystać ze zweryfikowanego katalogu; nie zapisuje fikcyjnych ofert. */
+export async function autoImportProducts(_category: string, _userId: string): Promise<never> {
+  throw new Error('Brak zweryfikowanego feedu. Użyj podglądu katalogu dostawcy; automatyczna publikacja jest wyłączona.');
 }
 
 /**
@@ -123,3 +88,4 @@ export async function enrollInAutoCourse(userId: string, courseId: string) {
   });
   return true;
 }
+

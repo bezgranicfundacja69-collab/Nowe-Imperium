@@ -1,9 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { db } from '../lib/firebase';
-import { doc, onSnapshot, setDoc, increment, serverTimestamp } from 'firebase/firestore';
-import { autoImportProducts } from '../services/automationService';
-import { handleFirestoreError, OperationType } from '../lib/firestore-errors';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { 
   Zap, 
   TrendingUp, 
@@ -11,7 +9,6 @@ import {
   Globe, 
   Rocket,
   Flame,
-  RefreshCw,
   Cpu,
   Link as LinkIcon,
   ShieldCheck,
@@ -35,7 +32,6 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatPrice, cn } from '../lib/utils';
-import { CATEGORIES } from '../constants/categories';
 import { 
   BarChart, 
   Bar, 
@@ -89,9 +85,6 @@ import { ViewProps } from '../types/view';
 export function AutomationDashboard({ onNavigate, cart }: ViewProps) {
   const { user } = useAuth();
   const [wallet, setWallet] = useState<any>(null);
-  const [importing, setImporting] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState('Elektronika');
-  const [autoEarning, setAutoEarning] = useState(true);
   const [language, setLanguage] = useState<Language>('pl');
   const [previewShop, setPreviewShop] = useState<any | null>(null);
 
@@ -105,33 +98,6 @@ export function AutomationDashboard({ onNavigate, cart }: ViewProps) {
     return unsub;
   }, [user]);
 
-  useEffect(() => {
-    if (!autoEarning || !user) return;
-    const interval = setInterval(async () => {
-      const walletRef = doc(db, 'wallets', user.uid);
-      try {
-        await setDoc(walletRef, {
-          balance: increment(0.01),
-          updatedAt: serverTimestamp()
-        }, { merge: true });
-      } catch (e) {
-        handleFirestoreError(e, OperationType.WRITE, `wallets/${user.uid}`);
-      }
-    }, 10000);
-    return () => clearInterval(interval);
-  }, [autoEarning, user]);
-
-  const handleAutoImport = async () => {
-    if (!user) return;
-    setImporting(true);
-    try {
-      await autoImportProducts(selectedCategory, user.uid);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setTimeout(() => setImporting(false), 2000);
-    }
-  };
 
   return (
     <div className="space-y-12 pb-20 max-w-6xl mx-auto">
@@ -157,7 +123,7 @@ export function AutomationDashboard({ onNavigate, cart }: ViewProps) {
               Hyper <span className="text-accent-indigo">Automation</span>
             </h1>
             <p className="text-prestige-400 max-w-md text-lg font-medium leading-relaxed italic border-l-2 border-accent-indigo/30 pl-6">
-              Zintegrowany dropshipping i faktoring z bezpośrednim podglądem baz rynkowych.
+              Podgląd katalogów dostawców. Pozostałe moduły i wskaźniki są demonstracyjne.
             </p>
           </div>
           
@@ -168,10 +134,10 @@ export function AutomationDashboard({ onNavigate, cart }: ViewProps) {
           >
             <p className="text-[10px] uppercase font-technical font-bold tracking-[0.3em] text-prestige-500 mb-2">noweCash Flow</p>
             <p className="text-6xl font-display font-black text-prestige-50 tracking-tighter">
-              {formatPrice(wallet?.balance || 0)}
+              {wallet?.balance != null ? formatPrice(wallet.balance) : 'Brak danych'}
             </p>
             <div className="flex items-center gap-2 text-accent-emerald text-[10px] font-technical font-bold uppercase tracking-widest mt-2 px-3 py-1 bg-accent-emerald/10 rounded-full">
-              <TrendingUp size={12} /> +0.01 PLN / 10s
+              <TrendingUp size={12} /> Saldo z bazy – niepotwierdzone wpływy
             </div>
           </motion.div>
         </div>
@@ -187,7 +153,7 @@ export function AutomationDashboard({ onNavigate, cart }: ViewProps) {
               </div>
               <div>
                 <h2 className="text-3xl font-display font-bold text-prestige-950 tracking-tight">noweConnect Bases</h2>
-                <p className="text-sm font-medium text-prestige-400 italic">Podgląd i integracja światowych marketplace.</p>
+                <p className="text-sm font-medium text-prestige-400 italic">Lista potencjalnych integracji – połączenia niezweryfikowane.</p>
               </div>
             </div>
 
@@ -202,13 +168,13 @@ export function AutomationDashboard({ onNavigate, cart }: ViewProps) {
                       <div className="h-12 w-12 bg-white rounded-2xl flex items-center justify-center shadow-sm border border-prestige-100">
                          <Store size={22} className="text-prestige-400 group-hover:text-accent-indigo transition-colors" />
                       </div>
-                      <span className="px-3 py-1 rounded-full bg-accent-indigo/10 text-[9px] font-technical font-bold uppercase tracking-widest text-accent-indigo">CONNECTED</span>
+                      <span className="px-3 py-1 rounded-full bg-accent-indigo/10 text-[9px] font-technical font-bold uppercase tracking-widest text-accent-indigo">NIEZWERYFIKOWANE</span>
                     </div>
                     <h3 className="text-xl font-display font-bold text-prestige-950 mb-1">{shop.name}</h3>
                     <p className="text-[10px] font-technical font-bold text-prestige-400 uppercase tracking-widest mb-6 group-hover:text-accent-indigo transition-colors">In-depth database analysis</p>
                     <div className="flex items-center gap-2 text-[9px] font-technical font-bold text-prestige-500 uppercase tracking-tighter">
                       <div className="h-1.5 w-1.5 rounded-full bg-accent-emerald animate-pulse" />
-                      Live Feed Active
+                      Brak potwierdzonego feedu
                     </div>
                  </div>
                ))}
@@ -216,12 +182,11 @@ export function AutomationDashboard({ onNavigate, cart }: ViewProps) {
 
             <div className="flex flex-wrap gap-4 pt-8 border-t border-prestige-100">
                <button 
-                onClick={handleAutoImport}
-                disabled={importing}
+                onClick={()=>onNavigate('dropshipping-hub')}
                 className="prestige-button-primary !py-5 !px-12 !rounded-2xl shadow-xl shadow-accent-indigo/20 w-full sm:w-auto"
                >
-                 {importing ? <RefreshCw className="animate-spin mr-3" size={20} /> : <Search className="mr-3" size={20} />}
-                 Sync Enterprise Repositories
+                 <Search className="mr-3" size={20} />
+                 Otwórz import katalogu dostawcy
                </button>
             </div>
           </section>
@@ -232,9 +197,9 @@ export function AutomationDashboard({ onNavigate, cart }: ViewProps) {
                 <div className="flex items-center justify-between mb-10">
                     <div>
                       <h2 className="text-2xl font-display font-bold text-prestige-950 tracking-tight">Bot Output</h2>
-                      <p className="text-xs text-prestige-400 font-medium italic mt-1">Real-time revenue monitoring</p>
+                      <p className="text-xs text-prestige-400 font-medium italic mt-1">Przykładowe dane, nie przychody</p>
                     </div>
-                    <span className="text-[9px] font-technical font-bold text-accent-emerald bg-accent-emerald/10 px-3 py-1 rounded-full tracking-widest uppercase">LIVE TRACK</span>
+                    <span className="text-[9px] font-technical font-bold text-accent-emerald bg-accent-emerald/10 px-3 py-1 rounded-full tracking-widest uppercase">DEMO</span>
                 </div>
                 <div className="h-[240px] w-full">
                     <ResponsiveContainer width="100%" height="100%">
@@ -305,21 +270,16 @@ export function AutomationDashboard({ onNavigate, cart }: ViewProps) {
                 <Brain size={14} className="text-accent-indigo" /> System Core Health
              </h3>
              <div className="space-y-8">
-                <StatusItem label="Database Indexing" value="98.2%" active />
-                <StatusItem label="Price Arbitrage" value="Active" active />
-                <StatusItem label="Cloud Logistics" value="Enterprise" active />
+                <StatusItem label="Database Indexing" value="Niezweryfikowane" />
+                <StatusItem label="Price Arbitrage" value="Niezweryfikowane" />
+                <StatusItem label="Cloud Logistics" value="Niezweryfikowane" />
              </div>
            </div>
 
            <div className="bg-accent-indigo rounded-[2.5rem] p-10 text-white shadow-xl group hover:scale-[1.02] transition-transform">
-             <h4 className="text-xl font-display font-bold mb-3 tracking-tight">Passive Income Bot</h4>
-             <div className="text-4xl font-display font-black mb-10 tracking-tighter">{formatPrice(wallet?.balance || 0)}</div>
-             <button 
-                onClick={() => setAutoEarning(!autoEarning)} 
-                className="w-full py-5 rounded-2xl bg-white/10 backdrop-blur-md text-white text-[10px] font-technical font-bold uppercase tracking-widest hover:bg-white hover:text-accent-indigo transition-all border border-white/10"
-             >
-               {autoEarning ? 'Shutdown Automation' : 'Ignite System'}
-             </button>
+             <h4 className="text-xl font-display font-bold mb-3 tracking-tight">Saldo zapisane w bazie</h4>
+             <div className="text-4xl font-display font-black mb-10 tracking-tighter">{wallet?.balance != null ? formatPrice(wallet.balance) : 'Brak danych'}</div>
+             <p>Brak automatycznego naliczania. Przychody wymagają potwierdzenia transakcji.</p>
            </div>
         </aside>
       </div>
@@ -368,7 +328,7 @@ export function AutomationDashboard({ onNavigate, cart }: ViewProps) {
 
                  <div className="space-y-6">
                     <div className="flex items-center justify-between">
-                        <p className="text-[10px] font-technical font-bold uppercase text-prestige-400 tracking-widest">Global Live Feed</p>
+                        <p className="text-[10px] font-technical font-bold uppercase text-prestige-400 tracking-widest">Przykładowy widok</p>
                         <div className="flex items-center gap-2">
                              <div className="h-1.5 w-1.5 rounded-full bg-accent-emerald animate-pulse" />
                              <span className="text-[9px] font-technical font-bold text-accent-emerald uppercase tracking-tighter">Real-time data flow</span>
@@ -385,7 +345,7 @@ export function AutomationDashboard({ onNavigate, cart }: ViewProps) {
                  <div className="p-8 rounded-[2rem] bg-prestige-950 text-white flex items-center justify-between shadow-xl">
                     <div>
                       <p className="text-[9px] font-technical font-bold uppercase tracking-[0.2em] text-prestige-500 mb-1">Automation Status</p>
-                      <p className="text-base font-display font-bold tracking-tight">Full Alpination System Active</p>
+                      <p className="text-base font-display font-bold tracking-tight">Brak potwierdzonego połączenia</p>
                     </div>
                     <div className="h-3 w-3 rounded-full bg-accent-emerald shadow-[0_0_15px_rgba(52,211,153,0.5)] animate-pulse" />
                  </div>
@@ -458,3 +418,4 @@ function StatusItem({ label, value, active }: any) {
     </div>
   );
 }
+
